@@ -5,7 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pandera.pandas as pa
 
+from nba_prediction.data.interim import INTERIM_SCHEMA_VERSION
+from nba_prediction.data.processed import PROCESSED_SCHEMA_VERSION
+from nba_prediction.domain.builds import BuildInfo, BuildRecord
 from nba_prediction.domain.ingestion import (
     GameIndex,
     IngestionManifest,
@@ -14,12 +18,15 @@ from nba_prediction.domain.ingestion import (
 )
 from nba_prediction.utils import append_to_parquet, calculate_sha256, schema_from_dataclass
 
-DATA_PATH = Path(__file__).parent.parent.parent.parent / "data" / "raw"
+DATA_PATH = Path(__file__).parent.parent.parent.parent / "data"
+RAW_PATH = DATA_PATH / "raw"
+INTERIM_PATH = DATA_PATH / "interim"
+PROCESSED_PATH = DATA_PATH / "processed"
 PAD_DIGITS = 4
 
 
 class BronzeStorage:
-    def __init__(self, source_name: str, raw_path: Path = DATA_PATH):
+    def __init__(self, source_name: str, raw_path: Path = RAW_PATH):
         self.raw_path = raw_path
         self.raw_path.mkdir(parents=True, exist_ok=True)
         self.source_name = source_name
@@ -128,7 +135,9 @@ class BronzeStorage:
             schema_from_dataclass(GameIndex),
         )
 
-    def load_raw(self, endpoint: str, filter_params: dict[str, str] | None = None) -> pd.DataFrame:
+    def load_raw(
+        self, endpoint: str, filter_params: dict[str, str] | None = None
+    ) -> pa.typing.DataFrame:
         ingestion_runs_path = self._metadata_folder / "ingestion_runs.parquet"
         if not ingestion_runs_path.exists():
             raise FileNotFoundError(f"No ingestion runs at {ingestion_runs_path}.")
@@ -137,23 +146,66 @@ class BronzeStorage:
         ingestion_runs = ingestion_runs[
             (ingestion_runs["endpoint"] == endpoint) & (ingestion_runs["n_rows"] > 0)
         ]
+        ingestion_runs["params"] = ingestion_runs["params"].map(dict)
 
         if len(ingestion_runs) == 0:
             raise FileNotFoundError(f"No data files found for endpoint '{endpoint}'.")
 
         if filter_params:
             mask = ingestion_runs["params"].apply(
-                lambda params: all(
-                    (param, value) in params for param, value in filter_params.items()
-                )
+                lambda params: all(params.get(p) == v for p, v in filter_params.items())
             )
             ingestion_runs = ingestion_runs.loc[mask]
 
         dfs = []
         for _, row in ingestion_runs.iterrows():
             df = pd.read_json(row["file_path"], orient="records", compression="gzip")
-            for param, value in row["params"]:
+            for param, value in row["params"].items():
                 df[param] = value
             dfs.append(df)
 
         return pd.concat(dfs, ignore_index=True)
+
+
+class TableStorage:
+    def __init__(self, layer_root: Path, schema_version: str):
+        self.layer_root = layer_root  # everything else derives from this
+        self.schema_version = schema_version
+
+    @property
+    def data_path(self) -> Path:
+        return self.layer_root / self.schema_version
+
+    @property
+    def metadata_path(self) -> Path:
+        return self.layer_root / "_metadata"
+
+    def path_for(self, table_name: str) -> Path:
+        return self.data_path / f"{table_name}.parquet"
+
+    def save(self, table_name: str, df: pa.typing.DataFrame, info: BuildInfo) -> Path:
+        started_at_utc = datetime.now(UTC)
+        file_path = self.path_for(table_name)
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(file_path)
+
+        build_record = BuildRecord(
+            table_name,
+            schema_version=self.schema_version,
+            build=info,
+            started_at_utc=started_at_utc.isoformat(),
+            finished_at_utc=datetime.now(UTC).isoformat(),
+            file_path=str(file_path),
+            sha256=calculate_sha256(file_path),
+            n_rows=len(df),
+        )
+        metadata_path = self.metadata_path / "builds.parquet"
+        metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        append_to_parquet(metadata_path, asdict(build_record), schema_from_dataclass(BuildRecord))
+        return file_path
+
+    def load(self, table_name: str) -> pa.typing.DataFrame: ...
+
+
+silver = TableStorage(INTERIM_PATH, INTERIM_SCHEMA_VERSION)
+gold = TableStorage(PROCESSED_PATH, PROCESSED_SCHEMA_VERSION)  # future, zero new code
