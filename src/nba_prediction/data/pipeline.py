@@ -19,7 +19,13 @@ class Layers:
     def load(self, src: TableSource) -> pa.typing.DataFrame | None:
         match src.layer:
             case "raw":
-                return self.bronze.load_raw(src.name, src.filters)
+                runs = self.bronze_catalog.find_runs(src.name, src.filters)
+                if len(runs) == 0:
+                    return
+                dfs = [
+                    self.bronze.read(row["file_path"], row["params"]) for _, row in runs.iterrows()
+                ]
+                return pd.concat(dfs, ignore_index=True)
             case "interim":
                 storage = TableStorage(INTERIM_PATH, src.schema_version or INTERIM_SCHEMA_VERSION)
                 return storage.load(src.name)

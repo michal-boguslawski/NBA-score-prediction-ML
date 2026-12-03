@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Self
 
 
@@ -60,3 +61,9 @@ class GameIndex:
     game_id: str
     first_seen_run_id: int
     file_path: str
+
+
+@dataclass
+class RawRunPaths:
+    data: Path | None
+    manifest: Path

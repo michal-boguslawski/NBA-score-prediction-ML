@@ -12,6 +12,8 @@ import pyarrow.parquet as pq
 def append_to_parquet(
     file_path: Path, data: dict[str, Any] | list[dict[str, Any]], schema: pa.Schema | None = None
 ) -> None:
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+
     rows = [data] if isinstance(data, dict) else data
     new_table = pa.Table.from_pylist(rows, schema=schema)
 

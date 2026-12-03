@@ -1,7 +1,7 @@
 from nba_prediction.data.interim import INTERIM_SCHEMA_VERSION, INTERIM_TABLES
+from nba_prediction.data.paths import INTERIM_PATH, PROCESSED_PATH
 from nba_prediction.data.pipeline import Layers, build_table
 from nba_prediction.data.processed import PROCESSED_SCHEMA_VERSION, PROCESSED_TABLES
-from nba_prediction.data.storage import INTERIM_PATH, PROCESSED_PATH, BronzeStorage, TableStorage
 
 
 def main(table_names: list[str]):
