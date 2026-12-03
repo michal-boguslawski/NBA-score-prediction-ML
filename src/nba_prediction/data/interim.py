@@ -1,6 +1,7 @@
 from nba_prediction.data.transforms.games import build_team_games
 from nba_prediction.data.transforms.rolling_mean import build_rolling_mean
 from nba_prediction.data.transforms.season_averages import build_season_averages
+from nba_prediction.data.transforms.teams import build_teams
 from nba_prediction.domain.pipeline import TableSource, TableSpec
 
 ALL_VARIABLES = [
@@ -27,6 +28,7 @@ INTERIM_TABLES = {
         sources={"raw": TableSource("raw", "league_game_log")},
         transform=build_team_games,
         layer="interim",
+        register_features=False,
     ),
     "rolling_means": TableSpec(
         name="rolling_means",
@@ -72,6 +74,15 @@ INTERIM_TABLES = {
         transform=build_season_averages,
         layer="interim",
         params={"variables": ALL_VARIABLES, "group_keys": ["is_home"]},
+    ),
+    "teams": TableSpec(
+        name="teams",
+        sources={
+            "raw_teams": TableSource("raw", "teams"),
+        },
+        transform=build_teams,
+        layer="interim",
+        register_features=False,
     ),
 }
 

@@ -1,8 +1,6 @@
 from datetime import UTC, datetime
 from typing import Literal
 
-from nba_api.stats.library.parameters import SeasonTypeAllStar
-
 from nba_prediction.data.bronze import IngestionCatalog, RawFileStore, build_ingestion_manifest
 from nba_prediction.data.sources.base import DataSource
 from nba_prediction.data.sources.nba_stats import NBAStatsSource
@@ -43,10 +41,29 @@ class IngestionService:
         )
         self.ingestion_catalog.append_run(ingestion_manifest)
 
+    def ingest_teams(self, endpoint: Literal["teams"] = "teams"):
+        started_at_utc = datetime.now(UTC)
+        run_id = self.ingestion_catalog.next_run_id()
+        teams = self.source.fetch_teams()
+        paths = self.storage.write(teams, endpoint, run_id, started_at_utc)
+
+        ingestion_manifest = build_ingestion_manifest(
+            run_id,
+            self.storage.source_name,
+            endpoint,
+            {},
+            started_at_utc,
+            paths,
+            teams,
+            id_column="id",
+        )
+        self.ingestion_catalog.append_run(ingestion_manifest)
+
 
 if __name__ == "__main__":
     source = NBAStatsSource()
     storage = RawFileStore(source.source_name)
     catalog = IngestionCatalog(source.source_name)
     ingestion_service = IngestionService(source, storage, catalog)
-    ingestion_service.ingest_season("2026-27", SeasonTypeAllStar.regular)
+    # ingestion_service.ingest_season("2026-27", SeasonTypeAllStar.regular)
+    ingestion_service.ingest_teams()

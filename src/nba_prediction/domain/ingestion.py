@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Self
 
@@ -10,8 +11,8 @@ class IngestionResult:
     sha256: str | None
     n_rows: int
     columns: list[str]
-    game_id_min: str
-    game_id_max: str
+    id_min: str
+    id_max: str
 
 
 @dataclass(frozen=True)
@@ -22,8 +23,8 @@ class IngestionManifest:
     status: str
     errors: list[str]
     params: dict[str, str]
-    started_at_utc: str
-    finished_at_utc: str
+    started_at_utc: datetime
+    finished_at_utc: datetime
     result: IngestionResult
 
 
@@ -35,7 +36,7 @@ class IngestionRun:
     status: str
     errors: list[str]
     params: dict[str, str]
-    started_at_utc: str
+    started_at_utc: datetime
     file_path: str | None
     sha256: str | None
     n_rows: int

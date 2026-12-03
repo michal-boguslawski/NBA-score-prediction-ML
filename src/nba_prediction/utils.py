@@ -2,6 +2,7 @@ import hashlib
 import typing
 from collections.abc import Callable
 from dataclasses import fields, is_dataclass
+from datetime import date, datetime
 from pathlib import Path
 from types import UnionType
 from typing import Any, Union
@@ -41,17 +42,30 @@ def calculate_sha256(file_path: Path | None) -> str | None:
 def arrow_type(tp) -> pa.DataType:
     if tp is Any:
         raise TypeError("Any is not supported in Arrow schemas")
+
     origin = typing.get_origin(tp)
-    if origin in (Union, UnionType) and type(None) in typing.get_args(tp):  # X | None
+
+    if origin in (Union, UnionType) and type(None) in typing.get_args(tp):
         return arrow_type(next(a for a in typing.get_args(tp) if a is not type(None)))
+
     if origin is list:
         return pa.list_(arrow_type(typing.get_args(tp)[0]))
+
     if is_dataclass(tp):
-        return pa.struct(schema_from_dataclass(tp))  # recurse
+        return pa.struct(schema_from_dataclass(tp))
+
     if origin is dict:
         key_t, val_t = typing.get_args(tp)
         return pa.map_(arrow_type(key_t), arrow_type(val_t))
-    return {int: pa.int64(), float: pa.float64(), str: pa.string(), bool: pa.bool_()}[tp]
+
+    return {
+        int: pa.int64(),
+        float: pa.float64(),
+        str: pa.string(),
+        bool: pa.bool_(),
+        date: pa.date32(),
+        datetime: pa.timestamp("us"),
+    }[tp]
 
 
 def schema_from_dataclass(cls) -> pa.Schema:

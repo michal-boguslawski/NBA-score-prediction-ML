@@ -44,7 +44,7 @@ class TableCatalog:
                 "entity_keys": entity_keys,
                 "dtype": str(df[feature].dtype),
                 "version_id": version_id,
-                "created_at": clock or datetime.now(UTC).isoformat(),
+                "created_at": clock or datetime.now(UTC),
             }
             for feature in feature_columns
         ]
@@ -90,8 +90,8 @@ def build_record(
         table_name=table_name,
         schema_version=schema_version,
         build=info,
-        started_at_utc=started_at_utc.isoformat(),
-        finished_at_utc=(clock or datetime.now(UTC)).isoformat(),
+        started_at_utc=started_at_utc,
+        finished_at_utc=(clock or datetime.now(UTC)),
         file_path=str(file_path),
         sha256=calculate_sha256(file_path),
         n_rows=len(df),

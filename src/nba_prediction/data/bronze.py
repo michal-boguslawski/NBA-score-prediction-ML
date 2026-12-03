@@ -1,7 +1,8 @@
 import json
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pandera.pandas as pa
@@ -17,6 +18,13 @@ from nba_prediction.domain.ingestion import (
 from nba_prediction.utils import append_to_parquet, calculate_sha256, schema_from_dataclass
 
 PAD_DIGITS = 4
+
+
+class DatetimeEncoder(json.JSONEncoder):
+    def default(self, o) -> str | Any:
+        if isinstance(o, (date, datetime)):
+            return o.isoformat()
+        return super().default(o)
 
 
 class RawFileStore:
@@ -35,7 +43,7 @@ class RawFileStore:
         )
 
     def write(
-        self, data: pa.typing.DataFrame, endpoint: str, run_id: int, started_at_utc: datetime
+        self, data: pd.DataFrame, endpoint: str, run_id: int, started_at_utc: datetime
     ) -> RawRunPaths:
         file_base = self._file_base(run_id, endpoint, started_at_utc)
         file_base.parent.mkdir(parents=True, exist_ok=True)
@@ -80,10 +88,10 @@ class IngestionCatalog:
             return int(df["run_id"].max()) + 1
         return 1
 
-    def find_new_game_ids(self, game_ids: pa.typing.Series[str]) -> pa.typing.Series[str]:
+    def find_new_game_ids(self, game_ids: pd.Series) -> pd.Series:
         if self.game_index_path.exists():
             df = pd.read_parquet(self.game_index_path)
-            return pa.typing.Series[str](game_ids[~game_ids.isin(df["game_id"])])
+            return game_ids[~game_ids.isin(df["game_id"])]
         return game_ids
 
     def append_run(self, manifest: IngestionManifest) -> None:
@@ -92,9 +100,7 @@ class IngestionCatalog:
             self.ingestion_runs_path, asdict(ingestion_run), schema_from_dataclass(IngestionRun)
         )
 
-    def append_game_index(
-        self, run_id: int, game_ids: pa.typing.Series[str], file_path: Path
-    ) -> None:
+    def append_game_index(self, run_id: int, game_ids: pd.Series, file_path: Path) -> None:
         if len(game_ids) == 0:
             return
         game_indices = [
@@ -129,7 +135,7 @@ def build_ingestion_manifest(
     params: dict[str, str],
     started_at_utc: datetime,
     paths: RawRunPaths,
-    data: pa.typing.DataFrame,
+    data: pd.DataFrame,
     clock: datetime | None = None,
     id_column: str = "GAME_ID",
 ) -> IngestionManifest:
@@ -141,8 +147,8 @@ def build_ingestion_manifest(
         sha256=calculate_sha256(paths.data),
         n_rows=len(data),
         columns=data.columns.to_list(),
-        game_id_min=str(data[id_column].min()),
-        game_id_max=str(data[id_column].max()),
+        id_min=str(data[id_column].min()),
+        id_max=str(data[id_column].max()),
     )
 
     manifest_data = IngestionManifest(
@@ -152,10 +158,15 @@ def build_ingestion_manifest(
         status="success",
         errors=[],
         params=params,
-        started_at_utc=started_at_utc.isoformat(),
-        finished_at_utc=(clock or datetime.now(UTC)).isoformat(),
+        started_at_utc=started_at_utc,
+        finished_at_utc=(clock or datetime.now(UTC)),
         result=ingestion_result,
     )
     with paths.manifest.open("w", encoding="utf-8") as f:
-        json.dump(asdict(manifest_data), f, indent=2)
+        json.dump(
+            asdict(manifest_data),
+            f,
+            indent=2,
+            cls=DatetimeEncoder,
+        )
     return manifest_data

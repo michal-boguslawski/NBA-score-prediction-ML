@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 
 @dataclass(frozen=True)
@@ -13,8 +14,8 @@ class BuildRecord:  # the complete catalog row
     table_name: str
     schema_version: str
     build: BuildInfo  # or flattened — taste
-    started_at_utc: str
-    finished_at_utc: str
+    started_at_utc: datetime
+    finished_at_utc: datetime
     file_path: str
     sha256: str | None
     n_rows: int

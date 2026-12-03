@@ -1,3 +1,5 @@
+from tqdm import tqdm
+
 from nba_prediction.data.bronze import IngestionCatalog, RawFileStore
 from nba_prediction.data.interim import INTERIM_SCHEMA_VERSION, INTERIM_TABLES
 from nba_prediction.data.paths import INTERIM_PATH, PROCESSED_PATH
@@ -18,13 +20,20 @@ def main(table_names: list[str], source_name: str = "nba_api"):
         gold_catalog=TableCatalog(PROCESSED_PATH),
     )
     all_tables = {**INTERIM_TABLES, **PROCESSED_TABLES}
-    for name in table_names or all_tables:
-        build_table(all_tables[name], layers)
+    selected_tables = table_names or list(all_tables)
+
+    with tqdm(total=len(selected_tables), desc="Building tables", unit="table") as pbar:
+        for name in selected_tables:
+            pbar.set_description(f"Building {name}")
+            build_table(all_tables[name], layers)
+            pbar.update(1)
 
 
 if __name__ == "__main__":
     main(
         [
+            "teams",
+            "team_games",
             "rolling_means",
             "rolling_means_same_venue",
             "season_averages",

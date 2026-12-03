@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 
 
 @dataclass
@@ -8,5 +9,5 @@ class Feature:
     entity_keys: list[str]
     dtype: str
     version_id: str
-    created_at: str
+    created_at: datetime
     description: str | None = None

@@ -1,14 +1,16 @@
+from datetime import UTC, datetime
+
 import pandera.pandas as pa
 
 
 class RawLeagueGameLog(pa.DataFrameModel):
     """Preconditions: exactly the columns build_team_games consumes."""
 
-    SEASON_ID: str = pa.Field(nullable=False, coerce=True)
-    TEAM_ID: str = pa.Field(nullable=False, coerce=True)
+    SEASON_ID: int = pa.Field(nullable=False, coerce=True)
+    TEAM_ID: int = pa.Field(nullable=False, coerce=True)
     TEAM_ABBREVIATION: str = pa.Field(nullable=True, coerce=True)
     TEAM_NAME: str = pa.Field(nullable=True, coerce=True)
-    GAME_ID: str = pa.Field(nullable=False, coerce=True)
+    GAME_ID: int = pa.Field(nullable=False, coerce=True)
     GAME_DATE: str = pa.Field(nullable=False, coerce=True)
     MATCHUP: str = pa.Field(nullable=True, coerce=True)
     WL: str = pa.Field(nullable=True, coerce=True)
@@ -35,3 +37,17 @@ class RawLeagueGameLog(pa.DataFrameModel):
     class Config(pa.DataFrameModel.Config):
         strict = False  # API adds columns over time; pin what we consume, ignore the rest
         coerce = True  # GAME_ID comes back as float/object; normalize at the boundary
+
+
+class RawTeams(pa.DataFrameModel):
+    id: int = pa.Field(nullable=False, coerce=True)
+    full_name: str = pa.Field(nullable=False, coerce=True)
+    abbreviation: str = pa.Field(nullable=False, coerce=True, str_length=3)
+    nickname: str = pa.Field(nullable=False, coerce=True)
+    city: str = pa.Field(nullable=False, coerce=True)
+    state: str = pa.Field(nullable=False, coerce=True)
+    year_founded: int = pa.Field(nullable=False, coerce=True, le=datetime.now(UTC).year, gt=1900)
+
+    class Config(pa.DataFrameModel.Config):
+        strict = True
+        coerce = True

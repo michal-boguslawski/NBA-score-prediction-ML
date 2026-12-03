@@ -21,4 +21,5 @@ class TableSpec:
     sources: dict[str, TableSource]
     transform: Callable[..., pd.DataFrame]
     layer: LayerTypes
+    register_features: bool = True
     params: dict[str, Any] | None = None

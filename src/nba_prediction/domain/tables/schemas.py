@@ -6,8 +6,8 @@ def create_feature_schema(
 ) -> pa.DataFrameSchema:
 
     columns = {
-        "game_id": pa.Column(str),
-        "team_id": pa.Column(str),
+        "game_id": pa.Column(int),
+        "team_id": pa.Column(int),
     }
 
     columns.update({column: pa.Column(float, nullable=True) for column in feature_columns})

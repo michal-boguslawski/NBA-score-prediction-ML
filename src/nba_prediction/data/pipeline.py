@@ -50,6 +50,7 @@ class Layers:
         df: pd.DataFrame,
         info: BuildInfo,
         started_at_utc: datetime,
+        register_features: bool = True,
     ) -> Path:
 
         store = self.stores[layer]
@@ -58,7 +59,8 @@ class Layers:
         record = build_record(name, store.schema_version, info, started_at_utc, file_path, df)
         catalog = self.catalogs[layer]
         catalog.append(record)
-        catalog.register_features(name, df, ("game_id", "team_id"), info.version_id)
+        if register_features:
+            catalog.register_features(name, df, ("game_id", "team_id"), info.version_id)
 
         return file_path
 
@@ -72,4 +74,4 @@ def build_table(spec: TableSpec, layers: Layers) -> Path:
         input_refs=[value.name for value in spec.sources.values()],
         transform=f"{spec.transform.__module__}.{spec.transform.__name__}",
     )
-    return layers.save(spec.layer, spec.name, out, info, started_at_utc)
+    return layers.save(spec.layer, spec.name, out, info, started_at_utc, spec.register_features)
