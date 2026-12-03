@@ -1,10 +1,12 @@
 import hashlib
 import typing
+from collections.abc import Callable
 from dataclasses import fields, is_dataclass
 from pathlib import Path
 from types import UnionType
 from typing import Any, Union
 
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -55,3 +57,14 @@ def arrow_type(tp) -> pa.DataType:
 def schema_from_dataclass(cls) -> pa.Schema:
     hints = typing.get_type_hints(cls)
     return pa.schema([pa.field(f.name, arrow_type(hints[f.name])) for f in fields(cls)])
+
+
+def load_files_from_series(
+    read_fn: Callable[[Path, dict[str, str] | None], pd.DataFrame],
+    paths: pd.Series,
+    params: pd.Series,
+) -> pd.DataFrame:
+    if len(paths) == 0:
+        return pd.DataFrame([])
+    dfs = [read_fn(path, param) for path, param in zip(paths, params, strict=True)]
+    return pd.concat(dfs, ignore_index=True)

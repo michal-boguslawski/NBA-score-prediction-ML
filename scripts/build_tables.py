@@ -23,4 +23,11 @@ def main(table_names: list[str], source_name: str = "nba_api"):
 
 
 if __name__ == "__main__":
-    main(["rolling_means"])
+    main(
+        [
+            "rolling_means",
+            "rolling_means_same_venue",
+            "season_averages",
+            "season_averages_same_venue",
+        ]
+    )

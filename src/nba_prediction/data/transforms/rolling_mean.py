@@ -43,7 +43,7 @@ def build_rolling_mean(
         {
             "game_id": df["game_id"],
             "team_id": df["team_id"],
-            **{key: df[key] for key in group_keys},
+            # **{key: df[key] for key in group_keys},
             **means,
             **stds,
         },

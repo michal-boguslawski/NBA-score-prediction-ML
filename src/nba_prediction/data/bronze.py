@@ -48,7 +48,7 @@ class RawFileStore:
             data.to_json(paths.data, orient="records", lines=True, compression="gzip")
         return paths
 
-    def read(self, file_path: Path, params: dict[str, str] | None = None) -> pa.typing.DataFrame:
+    def read(self, file_path: Path, params: dict[str, str] | None = None) -> pd.DataFrame:
         df = pd.read_json(file_path, orient="records", lines=True, compression="gzip")
         if params:
             for param, value in params.items():
@@ -103,9 +103,7 @@ class IngestionCatalog:
         ]
         append_to_parquet(self.game_index_path, game_indices, schema_from_dataclass(GameIndex))
 
-    def find_runs(
-        self, endpoint: str, filter_params: dict[str, str] | None = None
-    ) -> pa.typing.DataFrame:
+    def find_runs(self, endpoint: str, filter_params: dict[str, str] | None = None) -> pd.DataFrame:
         if not self.ingestion_runs_path.exists():
             raise FileNotFoundError(f"No ingestion runs at {self.ingestion_runs_path}.")
         ingestion_runs = pd.read_parquet(self.ingestion_runs_path)
@@ -121,7 +119,7 @@ class IngestionCatalog:
                 lambda params: all(params.get(p) == v for p, v in filter_params.items())
             )
             ingestion_runs = ingestion_runs.loc[mask]
-        return pa.typing.DataFrame(ingestion_runs)
+        return ingestion_runs
 
 
 def build_ingestion_manifest(

@@ -3,7 +3,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
-import pandera.pandas as pa
 
 from nba_prediction.data.bronze import IngestionCatalog, RawFileStore
 from nba_prediction.data.interim import INTERIM_SCHEMA_VERSION
@@ -12,6 +11,7 @@ from nba_prediction.data.processed import PROCESSED_SCHEMA_VERSION
 from nba_prediction.data.table import TableCatalog, TableStore, build_record
 from nba_prediction.domain.builds import BuildInfo
 from nba_prediction.domain.pipeline import TableSource, TableSpec
+from nba_prediction.utils import load_files_from_series
 
 
 @dataclass
@@ -31,16 +31,11 @@ class Layers:
     def catalogs(self) -> dict[str, TableCatalog]:
         return {"interim": self.silver_catalog, "processed": self.gold_catalog}
 
-    def load(self, src: TableSource) -> pa.typing.DataFrame | None:
+    def load(self, src: TableSource) -> pd.DataFrame | None:
         match src.layer:
             case "raw":
                 runs = self.bronze_catalog.find_runs(src.name, src.filters)
-                if len(runs) == 0:
-                    return
-                dfs = [
-                    self.bronze.read(row["file_path"], row["params"]) for _, row in runs.iterrows()
-                ]
-                return pd.concat(dfs, ignore_index=True)
+                return load_files_from_series(self.bronze.read, runs["file_path"], runs["params"])
             case "interim":
                 storage = TableStore(INTERIM_PATH, src.schema_version or INTERIM_SCHEMA_VERSION)
                 return storage.load(src.name)

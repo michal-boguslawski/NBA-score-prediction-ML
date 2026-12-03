@@ -70,7 +70,7 @@ class TableStore:
         df.to_parquet(file_path)
         return file_path
 
-    def load(self, table_name: str) -> pa.typing.DataFrame:
+    def load(self, table_name: str) -> pd.DataFrame:
         file_path = self.path_for(table_name)
         if not file_path.exists():
             raise FileNotFoundError(f"No data file found for table '{table_name}'.")
