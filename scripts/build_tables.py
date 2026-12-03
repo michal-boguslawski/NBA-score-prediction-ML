@@ -2,7 +2,7 @@ from tqdm import tqdm
 
 from nba_prediction.data.bronze import IngestionCatalog, RawFileStore
 from nba_prediction.data.interim import INTERIM_SCHEMA_VERSION, INTERIM_TABLES
-from nba_prediction.data.paths import INTERIM_PATH, PROCESSED_PATH
+from nba_prediction.data.paths import INTERIM_PATH, PROCESSED_PATH, QUARANTINE_PATH
 from nba_prediction.data.pipeline import Layers, build_table
 from nba_prediction.data.processed import PROCESSED_SCHEMA_VERSION, PROCESSED_TABLES
 from nba_prediction.data.table import TableCatalog, TableStore
@@ -18,6 +18,7 @@ def main(table_names: list[str], source_name: str = "nba_api"):
         silver_catalog=TableCatalog(INTERIM_PATH),
         gold=TableStore(PROCESSED_PATH, PROCESSED_SCHEMA_VERSION),
         gold_catalog=TableCatalog(PROCESSED_PATH),
+        quarantine_storage=TableStore(QUARANTINE_PATH),
     )
     all_tables = {**INTERIM_TABLES, **PROCESSED_TABLES}
     selected_tables = table_names or list(all_tables)

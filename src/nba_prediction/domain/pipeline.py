@@ -7,6 +7,12 @@ import pandas as pd
 type LayerTypes = Literal["raw", "interim", "processed"]
 
 
+@dataclass
+class ValidationResult:
+    valid: pd.DataFrame
+    rejected: pd.DataFrame
+
+
 @dataclass(frozen=True)
 class TableSource:
     layer: LayerTypes
@@ -19,7 +25,7 @@ class TableSource:
 class TableSpec:
     name: str
     sources: dict[str, TableSource]
-    transform: Callable[..., pd.DataFrame]
+    transform: Callable[..., ValidationResult]
     layer: LayerTypes
     register_features: bool = True
     params: dict[str, Any] | None = None

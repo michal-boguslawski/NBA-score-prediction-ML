@@ -5,21 +5,22 @@ from nba_prediction.data.transforms.teams import build_teams
 from nba_prediction.domain.pipeline import TableSource, TableSpec
 
 ALL_VARIABLES = [
-    "MIN",
-    "FGM",
-    "FGA",
-    "FG3M",
-    "FG3A",
-    "FTM",
-    "FTA",
-    "OREB",
-    "DREB",
-    "REB",
-    "AST",
-    "STL",
-    "BLK",
-    "TOV",
-    "PTS",
+    "min",
+    "fgm",
+    "fga",
+    "fg3m",
+    "fg3a",
+    "ftm",
+    "fta",
+    "oreb",
+    "dreb",
+    "reb",
+    "ast",
+    "stl",
+    "blk",
+    "tov",
+    "pf",
+    "pts",
 ]
 
 INTERIM_TABLES = {
@@ -33,7 +34,6 @@ INTERIM_TABLES = {
     "rolling_means": TableSpec(
         name="rolling_means",
         sources={
-            "raw": TableSource("raw", "league_game_log"),
             "team_games": TableSource("interim", "team_games"),
         },
         transform=build_rolling_mean,
@@ -46,7 +46,6 @@ INTERIM_TABLES = {
     "rolling_means_same_venue": TableSpec(
         name="rolling_means_same_venue",
         sources={
-            "raw": TableSource("raw", "league_game_log"),
             "team_games": TableSource("interim", "team_games"),
         },
         transform=build_rolling_mean,
@@ -56,7 +55,6 @@ INTERIM_TABLES = {
     "season_averages": TableSpec(
         name="season_averages",
         sources={
-            "raw": TableSource("raw", "league_game_log"),
             "team_games": TableSource("interim", "team_games"),
         },
         transform=build_season_averages,
@@ -68,7 +66,6 @@ INTERIM_TABLES = {
     "season_averages_same_venue": TableSpec(
         name="season_averages_same_venue",
         sources={
-            "raw": TableSource("raw", "league_game_log"),
             "team_games": TableSource("interim", "team_games"),
         },
         transform=build_season_averages,

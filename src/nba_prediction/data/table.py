@@ -53,13 +53,15 @@ class TableCatalog:
 
 
 class TableStore:
-    def __init__(self, layer_root: Path, schema_version: str):
+    def __init__(self, layer_root: Path, schema_version: str | None = None):
         self.layer_root = layer_root  # everything else derives from this
         self.schema_version = schema_version
 
     @property
     def data_path(self) -> Path:
-        return self.layer_root / self.schema_version
+        if self.schema_version:
+            return self.layer_root / self.schema_version
+        return self.layer_root
 
     def path_for(self, table_name: str) -> Path:
         return self.data_path / f"{table_name}.parquet"
@@ -79,7 +81,7 @@ class TableStore:
 
 def build_record(
     table_name: str,
-    schema_version: str,
+    schema_version: str | None,
     info: BuildInfo,
     started_at_utc: datetime,
     file_path: Path,

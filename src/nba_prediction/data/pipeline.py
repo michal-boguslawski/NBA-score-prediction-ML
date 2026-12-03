@@ -10,7 +10,7 @@ from nba_prediction.data.paths import INTERIM_PATH, PROCESSED_PATH
 from nba_prediction.data.processed import PROCESSED_SCHEMA_VERSION
 from nba_prediction.data.table import TableCatalog, TableStore, build_record
 from nba_prediction.domain.builds import BuildInfo
-from nba_prediction.domain.pipeline import TableSource, TableSpec
+from nba_prediction.domain.pipeline import TableSource, TableSpec, ValidationResult
 from nba_prediction.utils import load_files_from_series
 
 
@@ -22,6 +22,7 @@ class Layers:
     silver_catalog: TableCatalog
     gold: TableStore
     gold_catalog: TableCatalog
+    quarantine_storage: TableStore
 
     @property
     def stores(self) -> dict[str, TableStore]:
@@ -47,21 +48,25 @@ class Layers:
         self,
         layer: str,
         name: str,
-        df: pd.DataFrame,
+        result: ValidationResult,
         info: BuildInfo,
         started_at_utc: datetime,
         register_features: bool = True,
     ) -> Path:
 
         store = self.stores[layer]
-        file_path = store.save(name, df, info)
+        file_path = store.save(name, result.valid, info)
 
-        record = build_record(name, store.schema_version, info, started_at_utc, file_path, df)
+        record = build_record(
+            name, store.schema_version, info, started_at_utc, file_path, result.valid
+        )
         catalog = self.catalogs[layer]
         catalog.append(record)
         if register_features:
-            catalog.register_features(name, df, ("game_id", "team_id"), info.version_id)
+            catalog.register_features(name, result.valid, ("game_id", "team_id"), info.version_id)
 
+        if not result.rejected.empty:
+            self.quarantine_storage.save(name, result.rejected, info)
         return file_path
 
 
@@ -73,5 +78,7 @@ def build_table(spec: TableSpec, layers: Layers) -> Path:
         version_id=INTERIM_SCHEMA_VERSION,
         input_refs=[value.name for value in spec.sources.values()],
         transform=f"{spec.transform.__module__}.{spec.transform.__name__}",
+        valid_rows=len(out.valid),
+        rejected_rows=len(out.rejected),
     )
     return layers.save(spec.layer, spec.name, out, info, started_at_utc, spec.register_features)
