@@ -37,6 +37,8 @@ def calculate_sha256(file_path: Path | None) -> str | None:
 
 
 def arrow_type(tp) -> pa.DataType:
+    if tp is Any:
+        raise TypeError("Any is not supported in Arrow schemas")
     origin = typing.get_origin(tp)
     if origin in (Union, UnionType) and type(None) in typing.get_args(tp):  # X | None
         return arrow_type(next(a for a in typing.get_args(tp) if a is not type(None)))

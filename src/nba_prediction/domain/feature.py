@@ -1,0 +1,12 @@
+from dataclasses import dataclass
+
+
+@dataclass
+class Feature:
+    feature_name: str
+    table_name: str
+    entity_keys: list[str]
+    dtype: str
+    version_id: str
+    created_at: str
+    description: str | None = None

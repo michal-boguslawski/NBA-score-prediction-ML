@@ -1,16 +1,17 @@
-# from nba_prediction.data.pipeline import TableSource, TableSpec
+# from nba_prediction.data.transforms.rolling_mean import build_rolling_mean
+# from nba_prediction.domain.pipeline import TableSource, TableSpec
 
 PROCESSED_TABLES = {
-    # "team_form": TableSpec(
-    #     name="team_form",
-    #     sources={"team_games": TableSource("interim", "team_games")},
-    #     transform=build_team_form,
+    # "pts_rolling_mean": TableSpec(
+    #     name="pts_rolling_mean",
+    #     sources={
+    #         "raw": TableSource("raw", "league_game_log"),
+    #         "team_games": TableSource("interim", "team_games"),
+    #     },
+    #     transform=build_rolling_mean,
     #     layer="processed",
-    # ),
-    # mixed inputs work too — e.g. features joining an interim table
-    # with a *different* raw endpoint, no special casing:
-    # sources={"games": TableSource("interim", "team_games"),
-    #          "box": TableSource("raw", "TeamGameLogs")},
+    #     params={"target_variable": "PTS", "periods": [5, 10, 20]},
+    # )
 }
 
 PROCESSED_SCHEMA_VERSION = "v1"

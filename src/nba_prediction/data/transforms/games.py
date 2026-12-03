@@ -1,6 +1,7 @@
 import pandera.pandas as pa
 
-from nba_prediction.domain.tables import RawLeagueGameLog, TeamGames
+from nba_prediction.domain.tables.games import TeamGames
+from nba_prediction.domain.tables.raw import RawLeagueGameLog
 
 
 @pa.check_types

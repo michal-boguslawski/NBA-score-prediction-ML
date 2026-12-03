@@ -49,7 +49,7 @@ class RawFileStore:
         return paths
 
     def read(self, file_path: Path, params: dict[str, str] | None = None) -> pa.typing.DataFrame:
-        df = pd.read_json(file_path, orient="records", compression="gzip")
+        df = pd.read_json(file_path, orient="records", lines=True, compression="gzip")
         if params:
             for param, value in params.items():
                 df[param] = value
@@ -133,6 +133,7 @@ def build_ingestion_manifest(
     paths: RawRunPaths,
     data: pa.typing.DataFrame,
     clock: datetime | None = None,
+    id_column: str = "GAME_ID",
 ) -> IngestionManifest:
     ingestion_result = IngestionResult(
         file_path=str(paths.data) if paths.data else None,
@@ -142,8 +143,8 @@ def build_ingestion_manifest(
         sha256=calculate_sha256(paths.data),
         n_rows=len(data),
         columns=data.columns.to_list(),
-        game_id_min=str(data["GAME_ID"].min()),
-        game_id_max=str(data["GAME_ID"].max()),
+        game_id_min=str(data[id_column].min()),
+        game_id_max=str(data[id_column].max()),
     )
 
     manifest_data = IngestionManifest(

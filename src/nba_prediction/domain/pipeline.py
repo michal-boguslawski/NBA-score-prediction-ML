@@ -1,13 +1,15 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
-import pandera.pandas as pa
+import pandas as pd
+
+type LayerTypes = Literal["raw", "interim", "processed"]
 
 
 @dataclass(frozen=True)
 class TableSource:
-    layer: Literal["raw", "interim", "processed"]
+    layer: LayerTypes
     name: str  # endpoint name for raw, table name otherwise
     filters: dict[str, str] | None = None
     schema_version: str | None = None
@@ -17,5 +19,6 @@ class TableSource:
 class TableSpec:
     name: str
     sources: dict[str, TableSource]
-    transform: Callable[..., pa.typing.DataFrame]
-    layer: str
+    transform: Callable[..., pd.DataFrame]
+    layer: LayerTypes
+    params: dict[str, Any] | None = None
