@@ -1,17 +1,20 @@
-# from nba_prediction.data.transforms.rolling_mean import build_rolling_mean
-# from nba_prediction.domain.pipeline import TableSource, TableSpec
+from nba_prediction.data.transforms.train_test_split import build_train_test_split
+from nba_prediction.domain.pipeline import TableSource, TableSpec
 
 PROCESSED_TABLES = {
-    # "pts_rolling_mean": TableSpec(
-    #     name="pts_rolling_mean",
-    #     sources={
-    #         "raw": TableSource("raw", "league_game_log"),
-    #         "team_games": TableSource("interim", "team_games"),
-    #     },
-    #     transform=build_rolling_mean,
-    #     layer="processed",
-    #     params={"target_variable": "PTS", "periods": [5, 10, 20]},
-    # )
+    "train_test_split": TableSpec(
+        name="train_test_split",
+        sources={
+            "team_games": TableSource("interim", "team_games"),
+        },
+        transform=build_train_test_split,
+        layer="processed",
+        params={
+            "first_train_season": 1985,
+            "first_val_season": 2020,
+            "first_test_season": 2023,
+        },
+    )
 }
 
 PROCESSED_SCHEMA_VERSION = "v1"

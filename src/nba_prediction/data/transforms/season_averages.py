@@ -18,7 +18,7 @@ def build_season_averages(
 
     df = df.sort_values("game_date")
 
-    groups = df.groupby(["team_id", *group_keys])
+    groups = df.groupby(["team_id", "season", *group_keys])
 
     means = {
         f"{variable.lower()}_season_mean": groups[variable].transform(
